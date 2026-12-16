@@ -59,7 +59,37 @@ class Tokenizer:
         self.byte_to_id 提供最终 bytes -> ID 映射，可复用 A3。
         不修改词表或 merges；空 bytes 返回空列表。
         """
-        raise NotImplementedError("TODO C1: encode_pretoken")
+        if len(raw) == 0:
+            return []
+        tokens = [raw[i:i + 1] for i in range(len(raw))]
+        ranks = self.merge_ranks
+        while len(tokens) > 1:
+            best_rank = None
+            best_pair = None
+            for i in range(len(tokens) - 1):
+                pair = (tokens[i], tokens[i + 1])
+                rank = ranks.get(pair)
+                if rank is None:
+                    continue
+                if best_rank is None or rank < best_rank:
+                    best_rank = rank
+                    best_pair = pair
+            if best_pair is None:
+                break
+            left, right = best_pair
+            combined = left + right
+            new_tokens = []
+            i = 0
+            n = len(tokens)
+            while i < n:
+                if i + 1 < n and tokens[i] == left and tokens[i + 1] == right:
+                    new_tokens.append(combined)
+                    i += 2
+                else:
+                    new_tokens.append(tokens[i])
+                    i += 1
+            tokens = new_tokens
+        return [self.byte_to_id[t] for t in tokens]
 
     def encode(self, text: str) -> list[int]:
         if not isinstance(text, str):
@@ -79,7 +109,13 @@ class Tokenizer:
         不能逐个 token 解码，因为一个汉字/emoji 的字节可能分布在多个 token 中。
         空输入返回空字符串；未知 ID 抛出 KeyError，不要静默丢弃。
         """
-        raise NotImplementedError("TODO C2: decode")
+        pieces = []
+        for token_id in ids:
+            if token_id not in self.vocab:
+                raise KeyError(token_id)
+            pieces.append(self.vocab[token_id])
+        raw = b"".join(pieces)
+        return raw.decode("utf-8", errors="replace")
 
     def encode_iterable(self, iterable: Iterable[str]) -> Iterator[int]:
         """教师提供：逐项编码、逐项产出，不一次性读入全部输入。
