@@ -1,7 +1,7 @@
 {
   "description": "M5 基线：40,960,000 tokens。基线和改动方案使用相同训练 token 数，数值可修改。",
   "model": {
-    "vocab_size": 10000,
+    "vocab_size": 0,
     "context_length": 256,
     "d_model": 256,
     "num_layers": 4,
